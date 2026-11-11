@@ -19,3 +19,8 @@ Pipeline of the PhD: updated 11-11-2026
 | `load_CESAM.py`, `load_MESA.py`, `load_GYRE.py` | Model loaders (one per stellar code) | |
 | `dedalus_functions.py` | Optional cross-check of the modes with Dedalus | |
 
+# To use:
+If the equilibrium model is from CESAM, MESA or GYRE, simply to call call python run_model.py with all necessary set up in config.py. If different, create a loader that mimic the output of load_CESAM.py or load_MESA.py or load_GYRE.py and in config.py add this possibility.
+
+# Configuration
+The configuration in config.py requires:
