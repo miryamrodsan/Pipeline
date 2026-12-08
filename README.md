@@ -6,7 +6,7 @@ Pipeline of the PhD: updated 11-11-2026
 |---|---|---|
 | `run_model.py` | Main driver: runs STEPS 0–11 for one model | Stable |
 | `config.py` | Every parameter of the run | Stable |
-| `noise_cut.py` | Suggested cut of the working window and noisy terms | Under review |
+| `noise_cut.py` | Suggested cut of the working window and noisy terms | To improve |
 | `equilibrium_functions.py` | Convective and ionization zones, regions and masks | Stable  |
 | `solver_bvp_functions.py` | Search for the radial modes |Stable  |
 | `grid_functions.py` | Background and perturbed variables on the mesh | Stable |
