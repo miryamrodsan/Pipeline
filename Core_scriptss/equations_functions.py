@@ -45,7 +45,8 @@ Used by (imports):
     run_model.py            build_terms_for_equation, Gamma1p_LABELS, Gamma1p_KEYS
     run_gamma1_grid.py      build_terms_for_equation, Gamma1p_KEYS
     The term NAMES (TermCI, ..., TermEXIId) are also read by analysis_functions, delta_eigenfunctions
-Last check: 08-11-2026
+Last check: 08-12-2026
+STATUS:STABLE
 """
 import os                                  # output folder and file names
 import numpy as np                         # arrays and maths
