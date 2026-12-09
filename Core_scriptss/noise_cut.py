@@ -64,9 +64,7 @@ def osc(profile):
     profile = profile[np.isfinite(profile)]              
     if profile.size < 4:
         return 0.0                                     
-    step_signs = np.sign(np.diff(profile))             
-    # Python note: np.diff gives the steps between neighbours, np.sign keeps only their direction
-    step_signs = step_signs[step_signs != 0]             
+    step_signs = np.sign(np.diff(profile))                       
     if step_signs.size < 2:
         return 0.0                                       
     number_of_changes = 0
@@ -411,8 +409,7 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
 def suggest_cut(variables, tag=""):
     x = variables["x"]
     with redirect_stdout(io.StringIO()):                     
-        i_low, i_high, info = dynamic_cut(x, variables, tag=tag)
-    # Python note: inside "with redirect_stdout(...)" every print goes to the StringIO instead of the screen
+        i_low, i_high, info = dynamic_cut(x, variables, tag=tag)n
     return dict(name="suggested cut", passed=None, value=(float(x[i_low]), float(x[i_high - 1])),
                 threshold=None, detail=info["report"], i_low=i_low, i_high=i_high)
 # ---------------------------------------------------------------
