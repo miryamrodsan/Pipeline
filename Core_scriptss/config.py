@@ -63,7 +63,7 @@ DIR_RESULT = os.environ.get("NL_DIR_RESULT", os.path.join(DIR_DATA, "results_" +
 os.makedirs(DIR_RESULT, exist_ok=True)                     # create the output folder if it does not exist 
  
 PROF_MESA     = os.path.join(DIR_DATA, NAME_MODEL + ".prof")   # MESA profile of a GYRE model (Xc, Z0, age), same folder and name as the .GYRE: used by run_model (GYRE)
-CESAM_VERSION = os.environ.get("NL_CESAM_VERSION", "2k")        # EDIT (manual), only for CESAM files: "2k" | "5k_nad" (column "CESAM" of the table below); run_all_models.py sends it for every CESAM model
+CESAM_VERSION = os.environ.get("NL_CESAM_VERSION", "2k")        # EDIT (manual), only for CESAM files: "2k" | "5k_nad" (column "CESAM" of the table below)
  
 # ---------------------------------------------------------------
 # RUN
