@@ -7,12 +7,6 @@ Purpose:
     dimensional and dimensionless); the three share the same structure and the same return:
       (terms_dim, terms_dimless, factors_dim, factors_dimless, order, latex_labels, factor_labels)
 
-Author:
-    Miriam <surname>
-
-Created:
-    <YYYY-MM-DD>
-
 Input:
     The dict v of grid_functions.solver_grid_variables (cgs, _norm and _meta), through build_terms_for_equation.
 
@@ -29,9 +23,6 @@ How to run:
         from equations_functions import build_terms_for_equation
         terms_dim, terms_dimless, *rest = build_terms_for_equation("Energy", v=v, Am=0.002,
                                                                    outdir="results", with_Gamma1p=True)
-    run_model.py calls it in STEPS 5-6. Check that a change does not alter any number:
-        python check_equations_unchanged.py before     (BEFORE editing: saves the reference)
-        python check_equations_unchanged.py after      (AFTER: must print IDENTICAL)
 
 Main functions:
     terms_continuity          the 7 terms of the continuity equation
@@ -46,8 +37,6 @@ Main functions:
 
     Each terms_* also prints its diagnostics (linear residual, 2nd/1st order ratio) and saves
     the terms to two txt files (dimensional and dimensionless) in outdir.
-    The term names (TermCI, TermMIVd, ...) are a project-wide contract: config (TERM_COLORS,
-    TERMS_EXCLUDE), run_model and analysis_functions use them. Do not rename.
 
 Depends on:
     os, numpy, config (ORDER_1, ORDER_2; X_CUT_LOW, X_CUT_SUP inside build_terms_for_equation).
@@ -55,81 +44,7 @@ Depends on:
 Used by (imports):
     run_model.py            build_terms_for_equation, Gamma1p_LABELS, Gamma1p_KEYS
     run_gamma1_grid.py      build_terms_for_equation, Gamma1p_KEYS
-    check_newton_dedalus.py, window_sensitivity_delta.py, test_coherence.py, test_terms.py,
-    check_equations_unchanged.py                            build_terms_for_equation
-    test_normalization.py   terms_continuity, terms_motion, terms_energy (called DIRECTLY: their
-                            arguments are part of the contract too)
-    The term NAMES (TermCI, ..., TermEXIId) are also read by analysis_functions, delta_eigenfunctions,
-    gamma1_prime and the figures, which receive the dicts from run_model (they do not import this module).
-
-Notes:
-    - The three equations are the exact Eulerian equations with the LINEAR solution substituted
-      in the quadratic terms and v = i sigma xi (derivation in the docstring of each function;
-      checked on 24-09-2026, 08-10-2026, 09-10-2026 and 08-11-2026, term by term, with the dimensionless
-      factors R^3/M, R^5/(G M^2), R^7/(G M^3) and every product of factors = its term, sign included).
-    - What is computed: the quadratic terms made by the LINEAR solution. What is NOT: the 2nd-order
-      response (rho'(2), p'(2), Phi'(2), and v(2), the difference between the Eulerian velocity and
-      d(xi)/dt at 2nd order). All of them are left out in the same way.
-    - Every 2nd-order term carries the constant A (the amplitude): in the same way that the
-      temporal part simplifies for the 1st-order terms, A is still present in the 2nd-order ones.
-      A ~ 0.16 for Cepheids and ~ 0.002 for delta Scuti (Moya & Rodriguez-Lopez 2009,
-      arXiv:0912.4343); for other kinds of star it must be revisited.
-    - We take |e^{i sigma t}| = 1, which is the maximal contribution (upper bound).
-    - LaTeX labels: "NAME: $formula$", WITHOUT the order. Do NOT write "(2nd order)" in a label:
-      the order lives in the order dict, and the figures add " (2nd order)" themselves only when
-      a figure mixes 1st- and 2nd-order terms (plot_functions; pending, 07-11-2026).
-
-History:
-    2026-09-24  derivations checked; build_terms_for_equation fixed ('directorio_resultados' ->
-                'results_directory': the pipeline could not run).
-    2026-09-30  Gamma1' terms EXI, EXII (and their _d) added to Energy, switched on by with_Gamma1p
-                (the *_Gamma1p variants); Gamma1p_LABELS and Gamma1p_KEYS for run_model.
-    2026-10-05  comments only (check_equations_unchanged.py: 740 lines IDENTICAL): GAMMA1_PRIME
-                comments -> variants, with_Gamma1p documented, unused fac_norm_m removed, the v(2)
-                approximation stated in the three equations, the Energy residual print says "zero by
-                construction with Unno", the diagnostics print the x of the worst node.
-    2026-10-08  second review, NO change in the code: all the terms re-derived and checked (see
-                Notes). Header rewritten: "Used by" from the real imports, History, concrete To do.
-                Repeated bullet removed from the Approximations of terms_energy.
-    2026-10-09  third review, NO change in the code: the header had been merged with an older copy
-                (Notes, TO DO and Last check repeated, the new To do cut in the middle): cleaned.
-    2026-11-07  LaTeX labels only, NO change in the code (check_equations_unchanged.py): every
-                label is now "NAME: $formula$" (name outside the math, upright); "Term" and every
-                "(2nd order)" removed (written in 5 different ways before); A\frac{1}{\sqrt{4\pi}}
-                -> \frac{A}{\sqrt{4\pi}}; (r) removed from the dimensional labels; \phi -> \Phi
-                (potential, as in y4 = (1/g) dPhi'/dr); factor label Gamma10_r -> \Gamma_{1,0}.
-    2026-11-08  fourth review (header): Author, Created, Input, Output, How to run; Notes: what is and is
-                not computed at 2nd order. Physics of the three equations re-derived from the exact
-                equations (signs, completeness of the 2nd-order products, dimensionless scales): no change.
-
-To do:
-    - ATTENTION: Y00 AND THE DEFINITION OF Am (question for the supervisor)
-      Am comes from Moya & Rodriguez-Lopez 2009 (arXiv:0912.4343), Eqs. 1-3: with xi_r/r = 1 at r = R,
-      dR/R = A_real, WITHOUT Y00 (they ignore the angular dependence, pp. 6-7). So Am = observed dR/R.
-      But in this module every perturbation is written as Am * Y00 * shape (shape: y1 = 1 at the last
-      node), so the surface displacement the code REPRESENTS is dR/R = Am * Y00 = Am / sqrt(4 pi) ~ 0.28 Am:
-      if Am = observed dR/R, the 2nd-order terms and all the NL/L ratios are UNDERESTIMATED by a factor
-      sqrt(4 pi) ~ 3.54 (the 1st-order terms are not affected).
-      The two consistent readings (do NOT mix them):
-        (a) Am = dR/R as in the paper  -> remove Y00 from the 2nd-order terms (Y_0_0 = 1 in the three terms_*).
-        (b) keep Y00                   -> Am is the coefficient of Y00; to compare with observations use
-                                          Am = (dR/R) * sqrt(4 pi), and relabel "Am (amplitude ΔR/R)" in the
-                                          txt headers (today it is true only with reading (a)).
-      Question for the supervisor: "with Y00 and the normalization of Moya & Rodriguez-Lopez,
-      dR/R(code) = Am / sqrt(4 pi): is it (a) or (b)?"
-    - RECOMMENDED (silent-failure risk): the order dicts of the three terms_* use the literal strings
-      '1st order' / '2nd order' instead of config.ORDER_1 / ORDER_2 (imported but not used there). If the
-      text in config ever changes, analysis_functions (order[term] == ORDER_1) would find NO term of each
-      order and the L / NL totals would be 0 without any error. Same text today: the change gives IDENTICAL.
-    - Docstrings of terms_continuity / terms_motion / terms_energy: add "Parameters" (19-28 arguments, with
-      their units: cgs or _norm), as in build_terms_for_equation.
-    - Simplification (only if wanted; today the user prefers the explicit form): the three terms_* repeat
-      the same diagnostics and txt saving -> one shared helper; the commented "KEEP" blocks of old LaTeX
-      labels (obsolete since 07-11-2026: delete them).
-    - Possible test: for every term, the product of its factors (term_factors_*) equals the term.
-    - Momentum: the linear residual is ~1 at the innermost node (central boundary layer of the l = 0
-      condition, see solver_bvp_functions To do); x_cut_low avoids it in the diagnostics.
-
+    The term NAMES (TermCI, ..., TermEXIId) are also read by analysis_functions, delta_eigenfunctions
 Last check: 08-11-2026
 """
 import os                                  # output folder and file names
@@ -156,33 +71,13 @@ def terms_continuity(
     """
     Terms of the continuity equation to 2nd order, for a radial mode (l = 0).
  
-    Derivation:
-      Exact Eulerian equation:  d(rho)/dt + div(rho v) = 0,  rho = rho0 + rho'
-        ->  d(rho')/dt + div(rho0 v) + div(rho' v) = 0         (no approximation yet)
-      With v = d(xi)/dt = i sigma xi and dividing by i sigma:
-        rho' + div(rho0 xi) + div(rho' xi) = 0
-      For l = 0:  div(f xi) = xi df/dr + (2/r) f xi + f dxi/dr
-      Each perturbation = Am Y00 x shape; dividing by Am Y00, the quadratic terms keep Am Y00.
- 
-    Terms:
-      1st order:  CI = rho'   CII = xi drho0/dr   CIII = (2/r) rho0 xi   CIV = rho0 dxi/dr
-      2nd order:  CV = Am Y00 xi drho'/dr   CVI = Am Y00 (2/r) rho' xi   CVII = Am Y00 rho' dxi/dr
-      Dimensionless (_d): the whole equation times R^3/M (Basu & Chaplin 2017).
- 
-    Approximations:
-      - Only products of the LINEAR solution: rho'(2) and xi(2) are not computed.
-      - v = i sigma xi (the 2nd-order correction between Eulerian velocity and d(xi)/dt is neglected).
-      - The quadratic terms oscillate at 2 sigma (plus a constant part); |e^{i sigma t}| = 1 is
-        taken as an upper bound.
-    Check: the linear residual CI + CII + CIII + CIV = 0 only if rho' and xi satisfy the linear
-    continuity equation (a test of the chosen rho' path, Unno or Poisson).
     """
-    os.makedirs(results_directory, exist_ok=True)  # output folder for the txt files
+    os.makedirs(results_directory, exist_ok=True)  
 
     Y_0_0 = 1/np.sqrt(4*np.pi)
 
-    r_safe = np.maximum(r_nodes_grid, 1e-10)              # [cm]
-    r_norm = np.maximum(r_nodes_grid / R_in, 1e-10)       # dimensionless r/R
+    r_safe = np.maximum(r_nodes_grid, 1e-10)              
+    r_norm = np.maximum(r_nodes_grid / R_in, 1e-10)       
     x_nodes = r_nodes_grid / R_in
 
     ones = np.ones_like(r_nodes_grid)
@@ -295,7 +190,7 @@ def terms_continuity(
     mag_2nd = np.abs(TermCV) + np.abs(TermCVI) + np.abs(TermCVII)
     mask2 = np.isfinite(mag_2nd) & np.isfinite(den_lin) & (den_lin > 0) & interior
 
-    if np.any(mask):                                                    # at least one valid node in the window
+    if np.any(mask):                                                    
         relative_residual = np.abs(res_lin[mask]) / den_lin[mask]       # |sum of linear terms| / sum of |linear terms|
         max_rel_err = np.max(relative_residual)
         x_worst_residual = x_nodes[mask][np.argmax(relative_residual)]  # x of the node with the largest residual
@@ -308,9 +203,7 @@ def terms_continuity(
         x_worst_ratio = x_nodes[mask2][np.argmax(nl_over_l)]            # x of the node with the largest NL/L
     else:
         median_ratio, max_ratio, x_worst_ratio = np.nan, np.nan, np.nan
-    # Python note: np.argmax gives the POSITION of the largest value inside the masked array; x_nodes[mask]
-    #   are the x of those same nodes, so x_nodes[mask][position] is the x where the maximum happens
-
+        
     print("Continuity diagnostics")
     print("────────────────────────────────────────────────────────────────────────")
     print(f"  Linear residual (max rel. err) : {max_rel_err:10.3e}   at x = {x_worst_residual:.5f}")
@@ -363,27 +256,6 @@ def terms_motion(
 ):
     """
     Terms of the momentum (motion) equation to 2nd order, for a radial mode (l = 0).
- 
-    Derivation:
-      Exact Euler equation (radial):  rho (dv/dt + v dv/dr) = -dp/dr - rho dPhi/dr
-      rho = rho0 + rho', p = p0 + p', Phi = Phi0 + Phi'; the equilibrium part
-      (0 = -dp0/dr - rho0 dPhi0/dr) cancels. Up to 2nd order:
-        (rho0 + rho') dv/dt + rho0 v dv/dr = -dp'/dr - rho0 dPhi'/dr - rho' dPhi0/dr - rho' dPhi'/dr
-      With v = i sigma xi:  dv/dt = -sigma^2 xi,  v dv/dr = -sigma^2 xi dxi/dr.
-      dPhi0/dr = +g (so that dp0/dr = -rho0 g).
- 
-    Terms (all on one side, = 0):
-      1st order:  MI = sigma^2 rho0 xi   MIV = -dp'/dr   MV = -rho0 dPhi'/dr   MVI = -rho' dPhi0/dr
-      2nd order:  MII = Am Y00 sigma^2 rho0 xi dxi/dr   MIII = Am Y00 sigma^2 rho' xi
-                  MVII = -Am Y00 rho' dPhi'/dr
-      Dimensionless (_d): the whole equation times R^5/(G M^2), with sigma^2 = omega2 G M / R^3.
- 
-    Approximations:
-      - Only products of the LINEAR solution: p'(2) and Phi'(2) are not computed.
-      - rho' v dv/dr is 3rd order and is neglected.
-      - |e^{i sigma t}| = 1 for the quadratic terms (upper bound; see terms_continuity).
-    Check: the linear residual MI + MIV + MV + MVI = 0 only if the eigenfunction satisfies
-    the linear momentum equation.
     """
     os.makedirs(results_directory, exist_ok=True)
 
@@ -583,17 +455,17 @@ def terms_motion(
     mag_2nd = np.abs(TermMII) + np.abs(TermMIII) + np.abs(TermMVII)
     mask2 = np.isfinite(mag_2nd) & np.isfinite(den_lin) & (den_lin > 0) & interior
 
-    if np.any(mask):                                                         # at least one valid node in the window
-        relative_residual = np.abs(res_lin[mask]) / den_lin[mask]            # |sum of linear terms| / sum of |linear terms|
+    if np.any(mask):                                                         
+        relative_residual = np.abs(res_lin[mask]) / den_lin[mask]            
         max_rel_err = np.max(relative_residual)
-        x_worst_residual = x_nodes_grid[mask][np.argmax(relative_residual)]  # x of the node with the largest residual
+        x_worst_residual = x_nodes_grid[mask][np.argmax(relative_residual)]  
     else:
         max_rel_err, x_worst_residual = np.nan, np.nan
     if np.any(mask2):
-        nl_over_l = mag_2nd[mask2] / den_lin[mask2]                          # sum of |2nd-order| / sum of |1st-order|
+        nl_over_l = mag_2nd[mask2] / den_lin[mask2]                          
         median_ratio = np.median(nl_over_l)
         max_ratio = np.max(nl_over_l)
-        x_worst_ratio = x_nodes_grid[mask2][np.argmax(nl_over_l)]            # x of the node with the largest NL/L
+        x_worst_ratio = x_nodes_grid[mask2][np.argmax(nl_over_l)]            
     else:
         median_ratio, max_ratio, x_worst_ratio = np.nan, np.nan, np.nan
 
@@ -608,7 +480,7 @@ def terms_motion(
     res_lin_d = TermMId + TermMIVd + TermMVd + TermMVId
     den_lin_d = np.abs(TermMId) + np.abs(TermMIVd) + np.abs(TermMVd) + np.abs(TermMVId) + 1e-30
     mask_d = np.isfinite(res_lin_d) & np.isfinite(den_lin_d) & (den_lin_d > 0) & interior
-    max_rel_err_d = np.max(np.abs(res_lin_d[mask_d]) / (den_lin_d[mask_d] + 1e-30)) if np.any(mask_d) else np.nan   # nan if no node in the window (as the other diagnostics)
+    max_rel_err_d = np.max(np.abs(res_lin_d[mask_d]) / (den_lin_d[mask_d] + 1e-30)) if np.any(mask_d) else np.nan   #
     print(f"  Linear residual dimensionless   : {max_rel_err_d:.3e}")
 
     # --- Save to txt --- 
@@ -653,37 +525,7 @@ def terms_energy(
 ):
     """
     Terms of the adiabatic energy equation to 2nd order, for a radial mode (l = 0).
- 
-    Derivation:
-      Exact adiabatic equation:  rho Dp/Dt = Gamma1 p Drho/Dt,  D/Dt = d/dt + v d/dr
-      p = p0 + p', rho = rho0 + rho':
-        (rho0 + rho')(dp'/dt + v dp0/dr + v dp'/dr) = Gamma1 (p0 + p')(drho'/dt + v drho0/dr + v drho'/dr)
-      With d/dt -> i sigma, v = i sigma xi, dividing by i sigma:
-        (rho0 + rho')(p' + xi dp0/dr + xi dp'/dr) = Gamma1 (p0 + p')(rho' + xi drho0/dr + xi drho'/dr)
-      Products of three perturbations (rho' xi dp'/dr, p' xi drho'/dr) are 3rd order: neglected.
- 
-    Terms (all on one side, = 0):
-      1st order:  EI = rho0 p'   EIII = rho0 xi dp0/dr   EVI = -Gamma1 p0 rho'   EVIII = -Gamma1 p0 xi drho0/dr
-                  (together: rho0 dp - Gamma1 p0 drho = 0, i.e. dp/p0 = Gamma1 drho/rho0, Lagrangian)
-      2nd order:  EII = Am Y00 rho' p'   EIV = Am Y00 rho0 xi dp'/dr   EV = Am Y00 rho' xi dp0/dr
-                  EVII = -Am Y00 Gamma1 rho' p'   EIX = -Am Y00 Gamma1 p0 xi drho'/dr
-                  EX = -Am Y00 Gamma1 p' xi drho0/dr
-      Dimensionless (_d): the whole equation times R^7/(G M^3).
- 
-    Approximations:
-      - Only products of the LINEAR solution; 3rd-order products neglected.
-      - |e^{i sigma t}| = 1 for the quadratic terms (upper bound; see terms_continuity).
-      - Adiabatic, and Gamma1 NOT perturbed, UNLESS Gamma1p is given (with_Gamma1p=True in
-        build_terms_for_equation: the *_Gamma1p variants). In the ionization zones Gamma1 changes strongly
-        with T and rho, so the perturbation of Gamma1 may matter exactly there. With Gamma1p:
-        Gamma1 = Gamma10 + Am Y00 Gamma1', which adds two 2nd-order terms:
-            EXI  = -Am Y00 Gamma1' p0 rho'              EXII  = -Am Y00 Gamma1' p0 xi drho0/dr
-        (Gamma1' p' products are 3rd order: neglected). Gamma1' comes from solver_grid_variables
-        (path "p" of gamma1_prime.py: an ORDER-OF-MAGNITUDE estimate in superadiabatic layers).
 
-    Check: with RHOP_METHOD = "Unno" the linear residual EI + EIII + EVI + EVIII is ZERO BY
-    CONSTRUCTION (rho' Unno, Eq. 14.1, comes from the adiabatic relation itself; checked on
-    24-09-2026: 1e-10 even with fake eigenfunctions). With "Poisson" it is a real test.
     """
     os.makedirs(results_directory, exist_ok=True)
 
@@ -817,10 +659,6 @@ def terms_energy(
     }
 
     # --- Optional Gamma1' terms (only if Gamma1p is given: the *_Gamma1p variants) ---
-    # If Gamma1 is not frozen: Gamma1 = Gamma10 + Am Y00 Gamma1'. In the right-hand side of the energy
-    # equation, Gamma1 p0 (rho' + xi drho0/dr), this adds two 2nd-order terms (moved to the left, hence
-    # the minus sign, same convention as TermEVII / TermEX). Gamma1' is dimensionless, so the SAME
-    # array multiplies the dimensional and the dimensionless forms.
     if Gamma1p is not None:
         # dimensional terms
         TermEXI   = -Am * Y_0_0 * Gamma1p * p0_in_r_nodes * rhop                 # 2nd order
@@ -829,13 +667,12 @@ def terms_energy(
         TermEXId  = -Am * Y_0_0 * Gamma1p * p0_norm * rhop_norm                  # 2nd order
         TermEXIId = -Am * Y_0_0 * Gamma1p * p0_norm * xir_norm * drho0_dr_norm   # 2nd order
 
-        # add them to the dicts of terms: from here on, every metric of run_model sees them
         terms_energy_dimensional['TermEXI'] = TermEXI
         terms_energy_dimensional['TermEXII'] = TermEXII
         terms_energy_dimensionless['TermEXId'] = TermEXId
         terms_energy_dimensionless['TermEXIId'] = TermEXIId
 
-        # order (both are 2nd order) and LaTeX label of each new term
+
         for k in ('TermEXI', 'TermEXII', 'TermEXId', 'TermEXIId'):
             terms_energy_order[k] = '2nd order'
             energy_latex_labels[k] = Gamma1p_LABELS[k]
@@ -860,26 +697,24 @@ def terms_energy(
     mag_2nd = (np.abs(TermEII) + np.abs(TermEIV) + np.abs(TermEV) +
                np.abs(TermEVII) + np.abs(TermEIX) + np.abs(TermEX))
     if Gamma1p is not None:
-        mag_2nd = mag_2nd + np.abs(TermEXI) + np.abs(TermEXII)     # the Gamma1' terms also count as 2nd order
+        mag_2nd = mag_2nd + np.abs(TermEXI) + np.abs(TermEXII)     
     
     mask2 = np.isfinite(mag_2nd) & np.isfinite(den_lin) & (den_lin > 0) & interior
 
-    if np.any(mask):                                                    # at least one valid node in the window
-        relative_residual = np.abs(res_lin[mask]) / den_lin[mask]       # |sum of linear terms| / sum of |linear terms|
+    if np.any(mask):                                                    
+        relative_residual = np.abs(res_lin[mask]) / den_lin[mask]      
         max_rel_err = np.max(relative_residual)
-        x_worst_residual = x_nodes[mask][np.argmax(relative_residual)]  # x of the node with the largest residual
+        x_worst_residual = x_nodes[mask][np.argmax(relative_residual)]  
     else:
         max_rel_err, x_worst_residual = np.nan, np.nan
     if np.any(mask2):
-        nl_over_l = mag_2nd[mask2] / den_lin[mask2]                     # sum of |2nd-order| / sum of |1st-order|
+        nl_over_l = mag_2nd[mask2] / den_lin[mask2]                     
         median_ratio = np.median(nl_over_l)
         max_ratio = np.max(nl_over_l)
-        x_worst_ratio = x_nodes[mask2][np.argmax(nl_over_l)]            # x of the node with the largest NL/L
+        x_worst_ratio = x_nodes[mask2][np.argmax(nl_over_l)]           
     else:
         median_ratio, max_ratio, x_worst_ratio = np.nan, np.nan, np.nan
-    # Python note: np.argmax gives the POSITION of the largest value inside the masked array; x_nodes[mask]
-    #   are the x of those same nodes, so x_nodes[mask][position] is the x where the maximum happens
-
+  
     print("\nEnergy diagnostics")
     print("────────────────────────────────────────────────────────────────────────")
     print(f"  Linear residual (max rel. err) : {max_rel_err:10.3e}   at x = {x_worst_residual:.5f}   (zero by construction with rho' Unno: only a test with Poisson)")
@@ -898,9 +733,8 @@ def terms_energy(
         f"omega2 = {float(omega2):.10e}\n"
     )      
 
-    header_meta = header_meta + f"Gamma1p_terms = {Gamma1p is not None}\n"     # record of the switch inside the file
+    header_meta = header_meta + f"Gamma1p_terms = {Gamma1p is not None}\n"     
 
-    # column names and columns, built side by side so that they can never get out of step
     names_dim = "\tr\tx\tTermEI\tTermEII\tTermEIII\tTermEIV\tTermEV\tTermEVI\tTermEVII\tTermEVIII\tTermEIX\tTermEX"
     cols_dim = [r_nodes_grid, x_nodes,
                 TermEI, TermEII, TermEIII, TermEIV, TermEV, TermEVI, TermEVII, TermEVIII, TermEIX, TermEX]
@@ -933,7 +767,6 @@ def build_terms_for_equation(eq, *, v, Am, outdir, x_cut_low=None, x_cut_sup=Non
     Bridge between the dict v (output of grid_functions.solver_grid_variables) and
     terms_continuity / terms_motion / terms_energy. For Energy, with_Gamma1p=True passes v["Gamma1p"]
     and Energy gets the 2 Gamma1' terms (EXI, EXII); with_Gamma1p=False (default) -> the 10 usual terms.
-    This is the ONLY entry point used by run_model.
  
     Parameters
     ----------
