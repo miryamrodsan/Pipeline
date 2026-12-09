@@ -11,7 +11,6 @@ Pipeline of the PhD: updated 11-11-2026
 | `solver_bvp_functions.py` | Search for the radial modes |Stable  |
 | `grid_functions.py` | Background and perturbed variables on the mesh | Stable |
 | `equations_functions.py` | Linear and nonlinear terms of the equations |Stable  |
-| `gamma1_prime.py` | Check of the Γ₁′ terms |Stable  |
 | `analysis_functions.py` | Metrics, reports and summaries | Stable |
 | `plot_functions.py` | Figures |Stable  |
 | `robustness_functions.py` | Consistency checks of the pipeline | Stable |
