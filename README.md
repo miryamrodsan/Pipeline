@@ -1,5 +1,5 @@
 # Pipeline
-Pipeline of the PhD: updated 11-11-2026
+Pipeline of the PhD: updated 08-12-2026
 
 # Core scripts:
 | Script | Purpose | Status |
