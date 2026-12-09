@@ -32,9 +32,9 @@ Depends on:
 Used by:
     Almost every module (via `from config import ...`).
  
-Last check: 08-11-2026
+Last check: 08-12-2026
 
-STATUS: STABLe
+STATUS: STABLE
 """
 import os                          # paths and environment variables
 import matplotlib.pyplot as plt    # only used in FIGURES, to set font sizes
