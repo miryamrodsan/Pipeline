@@ -377,8 +377,6 @@ def count_nodes_y1(x_grid, y1, x_min_node=X_MIN_NODE):
     beyond_central_layer = x_grid > x_min_node                                  
     sign_change = y1[:-1] * y1[1:] < 0                                         
     return int(np.sum(sign_change & beyond_central_layer[:-1]))
-    # Python note: y1[:-1] is "every value but the last", y1[1:] "every value but the first": multiplied,
-    #   each value meets its right neighbour (y1[0]*y1[1], y1[1]*y1[2], ...)
 
 
 def real_positive_eigenvalues(eigenvalues, imag_tol, omega2_max=np.inf):
