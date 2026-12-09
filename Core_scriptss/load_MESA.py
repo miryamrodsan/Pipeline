@@ -52,7 +52,9 @@ Used by:
     load_GYRE.py (initial_X_from_history).
 
 
-Last check: 08-11-2026
+Last check: 08-12-2026
+
+STATUS:STABLE
 """
 import glob                                           
 import os                                             
