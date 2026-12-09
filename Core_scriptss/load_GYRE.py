@@ -26,7 +26,8 @@ Depends on:
 Used by:
     run_model.py (MODEL_CODE = "GYRE")
 
-Last check: 08-11-2026
+Last check: 08-12-2026
+STATUS:STABLE
 """
 import numpy as np                                           
 from config import VG_SURFACE_MIN, RSUN, LSUN, MSUN, SIGMA_SB   # common constants of the project (see config.py)
