@@ -10,39 +10,17 @@ Purpose:
 How "noisy" is measured (two meters, both on a piece of a profile):
     osc  = fraction of TURNING POINTS: the fraction of steps where the curve changes direction
            (up -> down or down -> up). A smooth, well-sampled curve gives ~0; pure noise gives ~2/3.
-           Why 2/3: for three independent values a, b, c (continuous distribution), b is the largest
-           or the smallest of the three in 4 of the 6 possible orderings, so it is a turning point
-           with probability 4/6 = 2/3. This is the turning point test of randomness: for n independent
-           values the number of turning points T has mean 2(n - 2)/3 and variance (16 n - 29)/90
-           (Brockwell & Davis 2002, Sect. 1.6; Kendall 1976). Here only the FRACTION is used, as a
-           meter of noise; the statistical test itself is not applied.
+           (Brockwell & Davis 2002, Sect. 1.6; Kendall 1976). 
     hf   = high-frequency content: std(profile - its 5-point running mean) / std(profile).
-           A smooth curve gives ~0. Pure noise of std sigma gives sqrt(0.8) ~ 0.89, because the residual
-           e_i - (e_{i-2} + e_{i-1} + e_i + e_{i+1} + e_{i+2}) / 5 = (4/5) e_i - (1/5) (4 neighbours)
-           has variance (16/25 + 4 x 1/25) sigma^2 = 0.8 sigma^2.
-           The idea (remove the smooth signal with a local weighted sum: what is left is noise) is the
-           one of the a posteriori noise estimators of Czesla, Molle & Schmitt 2018, which include the
-           DER_SNR algorithm (Stoehr et al. 2008) as a special case. It is NOT the same estimator: they
-           estimate the noise sigma itself, while hf is a RATIO (noise / total size of the profile), so
-           it does not depend on the units of the profile.
+           Posteriori noise estimators of Czesla, Molle & Schmitt 2018, which include the
+           DER_SNR algorithm (Stoehr et al. 2008) as a special case. 
     A piece is NOISY if osc > 0.15 or hf > 0.15. The 0.15 thresholds and the window sizes are
-    practical choices (tested on the project models), NOT taken from a paper: see To do.
-    These two meters decide the CUT; noise_level (robustness_functions) decides the SMOOTHING.
-    They are two different estimators on purpose: do not mix them.
+    practical choices (tested on the project models)
 How the cut is decided (dynamic_cut), separately at each edge (centre and surface):
     (a) CLEANING    : the nodes that the noisiest "propagating" variable needs to remove;
     (b) MINIMUM     : a fixed hygiene cut (2 nodes by default);
     (c) STANDARD    : a fixed window in x (x >= 1e-4 by default), so that models are comparable.
-    The LARGEST of the three wins (the most prudent). The report says which one won at each edge.
-    "Propagating" variables = every 1D profile of the dict except the CONTROL ones: the extra copies of
-    rho' and drho'/dr by the two paths, d2y4/dr2, and Gamma1p, dGamma10_dr (Gamma1' is only used in the
-    *_Gamma1p variants, so its noise must not decide the window of all of them). Control profiles are
-    only watched: they appear in the report, but they do not decide.
-
-        centre                                                         surface
-        |xxx|----------------------- working window -----------------------|xx|
-         ^                                                                   ^
-        i_low = nodes cut at the centre              n - i_high = nodes cut at the surface
+    The LARGEST of the three wins . The report says which one won at each edge.
 
 Main functions:
     osc               the turning-point meter (module level: shared by the two scans)
@@ -51,8 +29,6 @@ Main functions:
     suggest_cut       the wrapper used by run_model: standard test dict, silent
     
 References:
-    Brockwell, P. J. & Davis, R. A. 2002, Introduction to Time Series and Forecasting, 2nd ed., Springer,
-        Sect. 1.6: tests of randomness, the turning point test (page to check in the edition at hand).
     Kendall, M. G. 1976, Time-Series, 2nd ed., Griffin (the turning point test).
     Czesla, S., Molle, T. & Schmitt, J. H. M. M. 2018, A&A 609, A39: a posteriori noise estimation in
         variable data sets.
@@ -62,37 +38,9 @@ Depends on:
     numpy, config (OSC_TERM_MAX) (and io, contextlib, datetime from the standard library).
 
 Used by:
-    run_model.py (suggest_cut, noisy_terms), test_synthetic.py (dynamic_cut, suggest_cut).
-
-History:
-    2026-10-06  renamed corte_worst.py -> noise_cut.py by the user.
-    2026-10-06  core-module review: translated to English (comments, names, report); corte_dinamico_worst
-                -> dynamic_cut, its arguments and the keys of the info dict renamed; the unused argument
-                R_in removed; the meters explained (turning point test, Czesla et al. 2018); Python notes.
-                BUG FIXED: x_low_standard=None crashed (the report formatted None with :g).
-                Checked: the same cuts, tables and term rankings as the old version (only the text of
-                the report changes, translated).
-    2026-10-08  is_control written in the table (also the "_norm" copies of control profiles), and the
-                interior features use table[name][4] (the same rule as the table).
-    2026-10-09  review round 2: osc_threshold defaults to config.OSC_TERM_MAX (one 0.15, shared with
-                noisy_terms in run_model); Gamma1p and dGamma10_dr are CONTROL (they no longer decide the
-                window of the 4 variants); NUMBER_OF_BOXES = 40 shared by noisy_terms and the interior scan;
-                minimum_cut_nodes documented. No change in the cut while X_CUT_LOW / X_CUT_SUP are fixed.
-
-To do:
-    - The thresholds (osc 0.15 = config.OSC_TERM_MAX, hf 0.15) and window sizes (core_window_nodes = 30,
-      NUMBER_OF_BOXES = 40, 5-point mean...) are practical choices: justify them with a sensitivity test (vary
-      them and show that delta omega2 and NL/L do not change).
-    - The central boundary layer of the l = 0 condition reaches ~5-10 x0 (x0 = first node; CESAM I:
-      x0 ~ 0.005 -> x ~ 0.025-0.05), inside the window X_CUT_LOW = 0.001. Neither the minimum (2 nodes)
-      nor the standard window (1e-4) removes it: decide with the supervisor whether X_CUT_LOW should be
-      set in units of x0 (e.g. 10 x0), or whether it is fixed in the solver (the l = 0 central condition).
-    - Move the other parameters of dynamic_cut to config.py, if they are ever tuned per model.
-    - Look for other estimators of noise.
-    - Both meters can miss noise riding on a steep trend (near the surface the profiles fall by orders of
-      magnitude): osc sees no change of direction and hf is normalized by a std dominated by the trend.
-      A detrended meter (residual of a local linear fit, divided by the noise of that residual) would not.
-
+    run_model.py (suggest_cut, noisy_terms)
+    
+STATUS: TO IMPROVE
 Last check: 06-11-2026.
 
 """
