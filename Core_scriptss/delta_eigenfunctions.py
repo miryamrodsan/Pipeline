@@ -5,18 +5,6 @@ Purpose:
     Nonlinear corrections of a mode: how much its frequency changes (delta omega2) and how much its
     shape changes (delta y1..y4) because of the 2nd-order terms of equations_functions.
 
-    Two independent ways of computing the same thing (they MUST agree: that is the test):
-      PROJECTION  an integral formula (first-order perturbation theory). Fast; gives delta omega2.
-                  It works because the adiabatic oscillation operator is symmetric (self-adjoint,
-                  Chandrasekhar 1964, p. 666): the change of shape cancels when projecting on the mode
-                  (toy model: spring_toy.py).
-      NEWTON      the full linear boundary value problem for the corrections. Gives delta omega2
-                  AND delta y. It can only be solved for ONE delta omega2 (Fredholm alternative),
-                  which is the projection: solve_bvp finds it blindly.
-    Each one in two versions: only the NL terms of Momentum, and the NL terms of the three equations.
-    Which terms enter is decided by the dicts of terms (the variants of config.VARIANTS), not here:
-    e.g. the Gamma1' terms EXId, EXIId enter only in the *_Gamma1p variants.
-
 Input:
     In memory: the model dict, the linear mode (solve_bvp solution), the dict of solver_grid_variables
     on the SOLVER grid, the DIMENSIONLESS terms of the three equations, and the analysis window XLIM.
@@ -34,22 +22,6 @@ How to run:
     run_model.py calls it in STEP 8. Exact tests: unit_tests.py; projection vs Newton per equation:
     check_delta_by_equation.py; against Dedalus: check_newton_dedalus.py.
 
-Main functions:
-    NONLINEAR_TERMS, sum_nonlinear   the NL terms of each equation and their node-by-node sum
-                                     (missing terms count as 0: excluded_terms and Gamma1' variants)
-    delta_omega2_motion   projection, only the NL terms of Momentum (full_inertia=False: floor test)
-    delta_omega2_all      projection, the three equations, split into pieces (motion, pressure,
-                          gravity, density)
-    solve_newton_step     the Newton machinery shared by the two functions below
-    newton_step_motion    Newton, source = NL terms of Momentum (in the equation of dy2)
-    newton_step_all       Newton, sources of the three equations (in dy1, dy2, dy4)
-    delta_nu_uHz          delta omega2 -> change of frequency in microHz
-    detectability         |delta nu| against the frequency resolution of each space mission
-
-Normalization:
-    delta y1 = 0 at the LAST node of the solver grid (Newton), like y1 = 1 for the mode: not at x = 1
-    for CESAM / GYRE (see the To do of solver_bvp_functions). If the modes are renormalized at x = 1,
-    solve_newton_step must follow.
 Depends on:
     numpy, scipy (solve_bvp, cumulative_trapezoid, PchipInterpolator), config (BVP_TOL),
     solver_bvp_functions (build_bvp).
@@ -59,7 +31,7 @@ Used by:
     check_delta_by_equation.py, unit_tests.py (sum_nonlinear, delta_nu_uHz, detectability).
 
 STATUS: TO IMPROVE
-Last check: 11-11-2026
+Last check: 08-12-2026
 
 """
 import numpy as np                                          
