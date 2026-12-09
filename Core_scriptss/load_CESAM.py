@@ -4,8 +4,8 @@ load_CESAM.py
 Purpose:
     Read a CESAM stellar model (.osc file) and return the "model dict": the
     standard dictionary that the rest of the project expects (same keys as
-    load_MESA and load_GYRE). Two formats: "2k" (adiabatic) and "5k_nad"
-    (non-adiabatic).
+    load_MESA and load_GYRE). Two formats: "2k" and "5k_nad"
+
 
 Conventions:
     - Profiles go centre -> surface, cgs units.
