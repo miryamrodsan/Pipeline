@@ -7,7 +7,7 @@ Purpose:
 
 Input:
     In memory: the model dict, the linear mode (solve_bvp solution), the dict of solver_grid_variables
-    on the SOLVER grid, the DIMENSIONLESS terms of the three equations, and the analysis window XLIM.
+    on the SOLVER grid, the DIMENSIONLESS terms of the three equations, and the analysis window XLIM..
 
 Output:
     No files. Floats (delta omega2), dicts (the four pieces of the projection; Newton: delta_omega2,
