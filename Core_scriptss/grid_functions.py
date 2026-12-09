@@ -14,7 +14,7 @@ Main functions:
     solver_grid_variables    background + eigenfunctions + perturbations and their derivatives.
                              Derivatives by chain rule, NOT finite differences. Returns dict + "_meta".
                              Every internal variable has the same name as its key in the dict.
-    smooth_drhop_dr          optional smoothing of d(rho')/dr (FITPACK smoothing spline on q = rho'/rho0 in ln r,
+    smooth_drhop_dr          optional smoothing of d(rho')/dr (smoothing spline on q = rho'/rho0 in ln r,
                              sigma = 1.4826 MAD of the VALUES of q: the scale of the signal, not the noise,
                              see its WARNING). 
 
@@ -87,7 +87,6 @@ def check_finite_1d(variables):
     num_nodes = variables["x"].size
     for name, value in variables.items():
         if isinstance(value, np.ndarray):        
-            # Python note: isinstance(object, type) is True if the object is of that type
             if value.ndim != 1 or value.size != num_nodes:
                 raise ValueError(f"'{name}': shape {value.shape}, expected ({num_nodes},)")
             if not np.all(np.isfinite(value)):
@@ -289,6 +288,5 @@ def smooth_drhop_dr(variables, alpha=SMOOTH_ALPHA):
     exponent_R, exponent_M, exponent_G = SCALES["drhop_dr"]                         # the same exponents as dimensionless() (R^4/M)                                                   
     out["drhop_dr_norm"] = out["drhop_dr"] * meta["Rstar"]**exponent_R * meta["Mstar"]**exponent_M * meta["G"]**exponent_G
     out["_meta"] = dict(variables["_meta"], smoothed=alpha)   # a copy of _meta with one more key
-    # Python note: dict(old_dict, new_key=value) copies old_dict and adds (or replaces) new_key
     return out
 # ---------------------------------------------------------------
