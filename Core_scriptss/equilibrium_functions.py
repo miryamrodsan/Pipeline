@@ -25,7 +25,6 @@ Main functions:
     group_consecutive        groups consecutive indices into segments (used in zones and nl_regions)
     find_convective_zones    segments with N2 < -eps and their complement, in x = r/R
     mass_in_zones            % of the stellar mass inside each convective zone
-    IONIZATION_SPECIES       table (label, logT_low, logT_high) of the species
     ionization_species       species label of an ionization valley from its logT
     ionization_zones         valleys with Gamma1 < threshold, species labelled by logT
     ionization_vs_convection overlap between ionization zones and CZs (print + lines for CZ_<model>.txt)
@@ -46,7 +45,7 @@ References:
     Gabriel, Noels, Montalban & Miglio 2014, A&A 569, A63: "Proper use of Schwarzschild Ledoux criteria
         in stellar evolution computations" (convective boundaries: convective side, no interpolation
         across a discontinuity, double mesh points).
-Last check: 08-11-2026
+Last check: 08-12-2026
 
 STATUS: STABLE
 
