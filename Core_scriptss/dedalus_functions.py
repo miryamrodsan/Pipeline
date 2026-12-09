@@ -11,9 +11,6 @@ Purpose:
     OPTIONAL module: run_model imports it inside try / except; without Dedalus a warning is printed and
     the cross-check of STEP 3 is skipped (no result of the pipeline depends on it).
 
-Author:  Miriam (written with Claude)
-Created: 16-09-2026
-
 How it works (the ideas behind the code):
     - Chebyshev polynomials (not powers x^k, not Fourier, not equispaced points): the star is not
       periodic (Fourier fails at the edges), powers x^k amplify rounding errors (x^20 ~ x^21), and
