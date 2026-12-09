@@ -41,44 +41,39 @@ Used by:
     run_model.py (suggest_cut, noisy_terms)
     
 STATUS: TO IMPROVE
-Last check: 06-11-2026.
+Last check: 08-12-2026.
 
 """
-import io                                    # io.StringIO: an in-memory "sheet" where the silenced prints go
-import numpy as np                           # arrays and maths
-from contextlib import redirect_stdout       # to silence the prints of dynamic_cut inside suggest_cut
-from datetime import datetime                # date and time written in the report
-from config import OSC_TERM_MAX, HF_TERM_MAX   # the two thresholds of a "noisy" piece, written once (see config.py)
+import io                                    
+import numpy as np                          
+from contextlib import redirect_stdout      
+from datetime import datetime                
+from config import OSC_TERM_MAX, HF_TERM_MAX   
 
 
-NUMBER_OF_BOXES = 40   # the same NUMBER of boxes of equal width in x for noisy_terms and the interior scan
-                       # (their edges differ: noisy_terms spans its mask, the interior scan the whole grid)
-CONSTANT_RTOL = 1e-12  # a profile with max - min <= CONSTANT_RTOL * max|value| is constant (only round-off): not explored
+NUMBER_OF_BOXES = 40  
+CONSTANT_RTOL = 1e-12  
 
 # ---------------------------------------------------------------
 def osc(profile):
     """
     Fraction of turning points of a piece of profile: 0 = monotonic pieces (smooth),
     ~2/3 = pure noise, 1 = perfect zigzag (every step changes direction).
-
-    Example: [1, 2, 1, 2, 1] -> steps [+, -, +, -] -> the direction changes 3 times out of 3 -> 1.0
-             [1, 2, 3, 2, 1] -> steps [+, +, -, -] -> it changes once out of 3              -> 0.33
-    Module level (it was inside the cut function) so that noisy_terms uses the same meter.
     """
     profile = np.asarray(profile)
-    profile = profile[np.isfinite(profile)]              # ignore nan and inf
+    profile = profile[np.isfinite(profile)]              
     if profile.size < 4:
-        return 0.0                                       # too few points to judge: "clean"
-    step_signs = np.sign(np.diff(profile))               # +1 going up, -1 going down, 0 flat
+        return 0.0                                     
+    step_signs = np.sign(np.diff(profile))             
     # Python note: np.diff gives the steps between neighbours, np.sign keeps only their direction
-    step_signs = step_signs[step_signs != 0]             # exactly flat steps do not vote
+    step_signs = step_signs[step_signs != 0]             
     if step_signs.size < 2:
-        return 0.0                                       # one step (or none): no change of direction possible
+        return 0.0                                       
     number_of_changes = 0
-    for i in range(1, step_signs.size):                  # compare each step with the previous one
-        if step_signs[i] != step_signs[i - 1]:           # up -> down or down -> up: a turning point
+    for i in range(1, step_signs.size):                  
+        if step_signs[i] != step_signs[i - 1]:          
             number_of_changes = number_of_changes + 1
-    return number_of_changes / (step_signs.size - 1)     # fraction of the possible changes that happened
+    return number_of_changes / (step_signs.size - 1)     
 # ---------------------------------------------------------------
 
 
@@ -107,7 +102,7 @@ def noisy_terms(terms, x, mask, number_of_boxes=NUMBER_OF_BOXES):
     x = np.asarray(x)
     if not np.any(mask):
         raise ValueError("noisy_terms: the mask has no node")
-    box_edges = np.linspace(x[mask].min(), x[mask].max(), number_of_boxes + 1)     # number_of_boxes boxes -> number_of_boxes + 1 edges
+    box_edges = np.linspace(x[mask].min(), x[mask].max(), number_of_boxes + 1)     
     rows = []
     for name, profile in terms.items():
         profile = np.asarray(profile)
@@ -117,7 +112,7 @@ def noisy_terms(terms, x, mask, number_of_boxes=NUMBER_OF_BOXES):
             in_box = mask & (x >= box_edges[box_number]) & (x < box_edges[box_number + 1])
             # (x < right edge: the very last node, x = box_edges[-1], falls in no box; one node of thousands,
             #  harmless for a meter of noise, and the same rule as the interior scan of dynamic_cut)
-            if in_box.sum() < 6:                     # too few points to judge a zigzag
+            if in_box.sum() < 6:                     
                 continue
             box_osc = osc(profile[in_box])
             if box_osc > worst_osc:
@@ -126,12 +121,10 @@ def noisy_terms(terms, x, mask, number_of_boxes=NUMBER_OF_BOXES):
         rows.append((name, worst_osc, x_of_worst_box))
 
     def osc_of_row(row):
-        """Sort key: the worst osc of the row (its 2nd value)."""
         return row[1]
 
-    rows.sort(key=osc_of_row, reverse=True)              # from the noisiest to the cleanest
-    # Python note: list.sort(key=f, reverse=True) sorts the list IN PLACE by the value f(element), from the
-    #   largest to the smallest. Rows with the same value keep their original order.
+    rows.sort(key=osc_of_row, reverse=True)              
+
     return rows
 # ---------------------------------------------------------------
 
@@ -148,7 +141,6 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
     criteria (see the module docstring): (a) cleaning, (b) minimum, (c) standard window.
         i_low  = max(a_centre, b, c_centre)
         i_high = n - max(a_surface, b, c_surface)
-    The report (screen + txt if save_path) says WHICH criterion won at each edge.
 
     Parameters
     ----------
@@ -188,21 +180,15 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
     (i_low, i_high, info)
         The kept nodes are i_low .. i_high - 1. info = dict(i_low, i_high, reason_low, reason_high,
         table, interior_features, report).
-
-    Python note: the * in the arguments means that everything after it must be passed BY NAME
-      (tag=..., save_path=...): with so many arguments, nobody can mix up their order.
     """
     x = np.asarray(x)
     number_of_nodes = x.size
-    first_surface_node = int(np.searchsorted(x, x_surface_zone))   # first node with x >= x_surface_zone
-    core_cut_limit = int(np.searchsorted(x, x_core_max))           # never cut more centre nodes than this
-    # Python note: np.searchsorted(x, value) gives the position where value would go in the sorted x,
-    #   i.e. the index of the first node with x >= value
+    first_surface_node = int(np.searchsorted(x, x_surface_zone))   
+    core_cut_limit = int(np.searchsorted(x, x_core_max))           
 
     report_lines = []
 
     def emit(text=""):
-        """Print one line of the report and keep it for the txt file."""
         print(text)
         report_lines.append(text)
 
@@ -215,16 +201,13 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
         profile = np.asarray(profile)
         if profile.size < 7:
             return 0.0
-        running_mean = np.convolve(profile, np.ones(5) / 5, mode="same")   # 5-point running mean
-        # Python note: np.convolve with [0.2, 0.2, 0.2, 0.2, 0.2] averages each point with its 4 neighbours;
-        #   mode="same" keeps the length, but the 2 points at each end are badly defined: hence [2:-2] below
+        running_mean = np.convolve(profile, np.ones(5) / 5, mode="same")   
         total_std = np.std(profile)
         if total_std == 0:
-            total_std = 1e-300                       # constant profile: avoid dividing by 0
+            total_std = 1e-300                       
         return float(np.std((profile - running_mean)[2:-2]) / total_std)
 
     def is_noisy(profile):
-        """True if the piece goes over any of the two noise thresholds."""
         return osc(profile) > osc_threshold or hf(profile) > hf_threshold
 
     def is_worth_exploring(value):
@@ -236,8 +219,6 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
         if array.size == 0:
             return False
         return np.ptp(array) > CONSTANT_RTOL * np.max(np.abs(array))
-        # Python note: np.ptp ("peak to peak") = max - min; compared with the size of the values, so that
-        #   5/3 +- 4e-16 (round-off) counts as constant: osc and hf are ratios and would call it pure noise
 
     # ---------- which profiles are explored, and which ones decide ----------
     explored = []
@@ -245,30 +226,20 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
         if is_worth_exploring(value):
             explored.append(name)
 
-    propagating = []                                 # the ones that decide the cut (not control)
+    propagating = []                                 
     for name in explored:
         if name in control_variables:
             continue
         if name.removesuffix("_norm") in control_variables:
             continue
-        # Python note: "rhop_unno_norm".removesuffix("_norm") -> "rhop_unno" (and nothing changes if
-        #   the text does not end with "_norm"), so the dimensionless copies of control profiles are control too
         propagating.append(name)
 
     # ---------- how many nodes each profile needs to cut ----------
     def nodes_needed(profile):
-        """
-        Nodes to cut at each edge so that what is left stops being noisy.
-        Surface: shrink the piece [first_surface_node, i_high) from the top, one node at a time,
-                 up to max_surface_nodes.
-        Centre : move i_low outwards while the small window of core_window_nodes nodes that starts
-                 there is still noisy, up to core_cut_limit.
-        Returns (nodes at the centre, nodes at the surface).
-        """
         profile = np.asarray(profile)
         i_high = number_of_nodes
         nodes_removed = 0
-        while nodes_removed < max_surface_nodes and i_high > first_surface_node + 4:   # the piece never drops below 4 nodes (osc needs 4)
+        while nodes_removed < max_surface_nodes and i_high > first_surface_node + 4:   
             if not is_noisy(profile[first_surface_node:i_high]):
                 break
             i_high = i_high - 1
@@ -281,13 +252,8 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
         return i_low, number_of_nodes - i_high
 
     def interior_feature(profile):
-        """
-        Worst oscillation in 40 boxes of equal width in x, counting only the boxes whose centre is
-        at 0.05 < x < 0.99: noise FAR from the edges, that an edge cut would not fix.
-        (0.05 and 0.99 are fixed here: they do NOT follow x_core_max / x_surface_zone.)
-        Returns (worst osc, x of the centre of its box); (0, nan) if no box is noisy.
-        """
-        number_of_boxes = NUMBER_OF_BOXES                               # the same boxes as noisy_terms
+
+        number_of_boxes = NUMBER_OF_BOXES                               
         box_edges = np.linspace(x.min(), x.max(), number_of_boxes + 1)
         worst_osc = 0.0
         x_of_worst_box = np.nan
@@ -307,19 +273,15 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
     for name in explored:
         centre_nodes, surface_nodes = nodes_needed(variables[name])
         interior_osc, interior_x = interior_feature(variables[name])
-        is_control = name not in propagating             # control = watched but does not decide the cut (also the "_norm" copies)
+        is_control = name not in propagating             
         table[name] = (centre_nodes, surface_nodes, interior_osc, interior_x, is_control)
 
     # ---------- the largest need among a group of profiles ----------
     def largest_need(names):
-        """
-        Largest number of nodes needed (centre and surface) among the profiles of names, and which
-        profile needs it at each edge (None if nobody needs anything; in a tie, the first one).
-        """
         centre_nodes, surface_nodes = 0, 0
         centre_culprit, surface_culprit = None, None
         for name in names:
-            centre_needed, surface_needed = table[name][0], table[name][1]   # (centre nodes, surface nodes) of this profile
+            centre_needed, surface_needed = table[name][0], table[name][1]   
             if centre_needed > centre_nodes:
                 centre_nodes, centre_culprit = centre_needed, name
             if surface_needed > surface_nodes:
@@ -330,17 +292,16 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
 
     # ---- criterion (c) in nodes ----
     if x_low_standard is not None:
-        standard_centre = int(np.searchsorted(x, x_low_standard))       # nodes with x < x_low_standard
+        standard_centre = int(np.searchsorted(x, x_low_standard))       
     else:
         standard_centre = 0
     if x_high_standard is not None:
-        standard_surface = number_of_nodes - int(np.searchsorted(x, x_high_standard))   # nodes with x >= x_high_standard
+        standard_surface = number_of_nodes - int(np.searchsorted(x, x_high_standard))   
     else:
         standard_surface = 0
 
     # ---- combine the three criteria at each edge and see which one wins ----
-    # candidates: (nodes to cut, reason, active?). The largest ACTIVE one wins; in a tie the FIRST
-    # of the list wins (cleaning > minimum > standard), because the comparison below is strict (>).
+    # candidates: (nodes to cut, reason, active?). The largest active one wins
     centre_candidates = [
         (cleaning_centre, f"cleaning (needed by {cleaning_centre_culprit})", cleaning_centre > 0),
         (minimum_cut_nodes, f"minimum ({minimum_cut_nodes})", True),
@@ -387,14 +348,10 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
             rows.append((name, centre_nodes, surface_nodes, interior_osc, interior_x, is_control))
 
     def row_priority(row):
-        """
-        Sort key: nodes at both edges + 10 x interior osc (an interior feature weighs more:
-        an edge cut cannot fix it).
-        """
         name, centre_nodes, surface_nodes, interior_osc, interior_x, is_control = row
         return centre_nodes + surface_nodes + 10 * interior_osc
 
-    rows.sort(key=row_priority, reverse=True)            # the profiles that need the most first
+    rows.sort(key=row_priority, reverse=True)            
     emit("Profiles that would need an edge cut or have an interior feature:")
     emit(f"  {'profile':<20}{'n_centre':>9}{'n_surface':>10}{'interior(osc@x)':>20}  role")
     if rows:
@@ -433,7 +390,7 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
             return -feature[2]
 
         for name, interior_x, interior_osc in sorted(interior_features, key=largest_osc_first):
-            if table[name][4]:                           # is_control: the same rule as the table (also the "_norm" copies)
+            if table[name][4]:                           
                 note = "(CONTROL, not used)"
             else:
                 note = "(PROPAGATES <-- check)"
@@ -452,45 +409,10 @@ def dynamic_cut(x, variables, *, tag="", save_path=None,
 
 # ---------------------------------------------------------------
 def suggest_cut(variables, tag=""):
-    """
-    Wrapper of dynamic_cut for the pipeline: it takes the dict of solver_grid_variables and returns
-    the standard test dict, without printing anything (the report goes in "detail").
-
-    Returns
-    -------
-    dict(name="suggested cut", passed=None, value=(x_low, x_high), threshold=None, detail=report,
-         i_low=..., i_high=...)
-    """
     x = variables["x"]
-    with redirect_stdout(io.StringIO()):                      # the prints of dynamic_cut go to an invisible sheet
+    with redirect_stdout(io.StringIO()):                     
         i_low, i_high, info = dynamic_cut(x, variables, tag=tag)
     # Python note: inside "with redirect_stdout(...)" every print goes to the StringIO instead of the screen
     return dict(name="suggested cut", passed=None, value=(float(x[i_low]), float(x[i_high - 1])),
                 threshold=None, detail=info["report"], i_low=i_low, i_high=i_high)
 # ---------------------------------------------------------------
-
-
-if __name__ == "__main__":
-    # Smoke test: it does NOT run when the pipeline imports the module, only with `python noise_cut.py`.
-    # Two synthetic cases that check which criterion wins at each edge.
-    x = np.linspace(0, 1, 20000)
-    profiles = {"drhop_dr": np.sin(5 * x) * np.exp(-x),
-                "rhop": np.cos(3 * x),
-                "dpp_dr": np.exp(-3 * x),
-                "rhop_unno": np.cos(3 * x)}
-    zigzag_profile = np.sin(4 * x).copy()
-    zigzag_zone = (x > 0.13) & (x < 0.17)
-    zigzag_profile[zigzag_zone] = zigzag_profile[zigzag_zone] + 0.5 * (-1) ** np.arange(zigzag_zone.sum())   # interior zigzag: a feature, not an edge
-    profiles["d2y4_dr2"] = zigzag_profile
-
-    # (here the minimum and the standard window both ask for 2 nodes at the centre: in a tie the minimum is reported)
-    print("### CLEAN CASE (minimum / standard window 1e-4) ###")
-    dynamic_cut(x, profiles, tag="CLEAN", x_low_standard=1e-4)
-
-    print("\n### CASE with a noisy centre beyond 1e-4 (cleaning should win) ###")
-    noisy_profiles = dict(profiles)
-    noisy_centre_profile = np.cos(2 * x).copy()
-    centre_zone = x < 0.01
-    noisy_centre_profile[centre_zone] = noisy_centre_profile[centre_zone] + 0.6 * (-1) ** np.arange(centre_zone.sum())   # zigzag at the centre: needs a cut
-    noisy_profiles["dxir_dr"] = noisy_centre_profile
-    dynamic_cut(x, noisy_profiles, tag="NOISY", x_low_standard=1e-4)
