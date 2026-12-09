@@ -48,52 +48,18 @@ Depends on:
     glob, os, numpy, mesa_reader, config (VG_SURFACE_MIN, RSUN, LSUN, MSUN).
 
 Used by:
-    run_model.py, mesa_grid.py, test_models.py, compare_models.py,
-    diag_dedalus.py, diag2_dedalus.py, check_newton_dedalus.py,
+    run_model.py, mesa_grid.py,
     load_GYRE.py (initial_X_from_history).
 
-History:
-    2026-10-05  check_loader_unchanged.py against the project copies of 01-10: MESA 3/3 identical.
-                Equation numbers checked with Unno et al. 1989: A* = r N2 / g is (18.21), not 17.21.
-    2026-10-08  review: the config imports in one line (VG_SURFACE_MIN was imported twice), with what
-                each constant is used for (MSUN also in the star_mass check, LSUN only in model["const"]).
-                Gamma1 and N2 chosen with `if ... in column_names` instead of try/except KeyError (always the
-                same branch: column_mesa_order only raises KeyError for a missing column; a try could hide another
-                KeyError). Header: History and To do added.
-                No change in the results (check_loader_unchanged: MESA 3/3 identical).
-    2026-10-12  header key "X0" renamed "X_surface" (it is the surface X, while Z0 is the INITIAL Z):
-                also in load_CESAM, load_GYRE and equilibrium_functions.save_parameters. Block 5: one key
-                per line with its comment. No change in the results.
-    <YYYY-MM-DD>  initial_X_from_history and HISTORY_PATTERNS added (initial X from the history of the same run).
-    2026-11-08  header review: Author, Created, Input, Output, How to run; Constants (what is used today in
-                every profile of the project); cell2face checked and explained (no code change);
-                initial_X_from_history in Main functions; load_GYRE in Used by; glob, os in Depends on.
-                No change in the results.
-
-To do:
-    - PRIORITY: G_NOMINAL (6.67430e-8, CODATA 2018) is used for EVERY MESA profile of the project (none has
-      'grav'): check in const_def.f90 of r23.05.1 and r24.03.1 that it is standard_cgrav.
-    - Read rsun / msun from the profile header when present (MESA r24.03.1 and r23.05.1 write them, cols 47-48)
-      instead of config.RSUN / MSUN; fall back to config otherwise (as G: grav or G_NOMINAL).
-    - T is moved to the faces in log10 T, rho and P linearly: write down why (or make them
-      consistent; that would change the numbers slightly, so rerun and compare).
-    - Tolerances written by hand (G constant 1e-6, Rstar vs r_max 1e-3, c2 vs csound^2 1e-3, Vg on the
-      last 49 points, U(centre) 0.05, U(surface) 1e-3, Mstar vs star_mass 1e-4). Each loader keeps its
-      own checks and tolerances (decision 08-10-2026).
 
 Last check: 08-11-2026
 """
-import glob                                           # finds files by pattern (history*.data)
-import os                                             # folder of the profile, file names
-import numpy as np                                    # arrays and maths
-import mesa_reader as mr                              # reads MESA .data / .profile files
+import glob                                           
+import os                                             
+import numpy as np                                    
+import mesa_reader as mr                              
 from config import VG_SURFACE_MIN, RSUN, LSUN, MSUN   # common constants of the project (see config.py)
-# VG_SURFACE_MIN : minimum Vg near the photosphere (sanity check at the end of load_model)
-# RSUN           : ALWAYS used (photosphere_r in the header is in Rsun); also for r if there is no radius_cm
-# MSUN           : for m if there is no mass_grams column, and ALWAYS in the star_mass check
-# LSUN           : only copied into model["const"] (no calculation uses it here)
-
-# G is NOT taken from config: it is read from the 'grav' column (the G MESA really used); this is only the fallback
+# G is NOT taken from config: it is read from the 'grav' column (the G MESA really used)
 G_NOMINAL = 6.67430e-8      # gravitational constant, cm^3 g^-1 s^-2 (CODATA 2018 = MESA >= r12115)
 
 # ---------------------------------------------------------------
@@ -107,7 +73,7 @@ def cell2face(val, dm, dm_is_m=False, m_center=0):
     cells). Necessary for some derivatives — fix provided by Walter van Rossem
     (MESA mailing list, 18/10/2019).
 
-    MESA ORDER: index 0 = surface, centre last. Call BEFORE np.flip.
+    MESA ORDER: index 0 = surface, centre last
 
     dm_is_m : if True, `dm` is the cumulative mass m and the cell masses are
               rebuilt with np.diff (appending m_center at the inner edge).
@@ -121,7 +87,7 @@ def cell2face(val, dm, dm_is_m=False, m_center=0):
 # ---------------------------------------------------------------
 # ---------------------------------------------------------------
 # ---------------------------------------------------------------
-HISTORY_PATTERNS = ("history*.data", "*.hist")   # names of MESA history files: MESA default | .hist of the grid (GYRE models)
+HISTORY_PATTERNS = ("history*.data", "*.hist")   
 
 def initial_X_from_history(profile_path, model_number, star_age):
     """
@@ -147,28 +113,23 @@ def initial_X_from_history(profile_path, model_number, star_age):
         None if no history of this run is found (the caller then uses the surface X).
     history_file : str or None
         Name of the history file used (None if none).
-
-    Notes
-    -----
-    The first row of the history is the first model of THAT run. If the run started from a saved
-    model (e.g. at the ZAMS) and not from the pre-main sequence, it is the X of that saved model.
     """
-    folder = os.path.dirname(os.path.abspath(profile_path))          # folder where the profile is
+    folder = os.path.dirname(os.path.abspath(profile_path))         
     candidate_paths = []
-    for pattern in HISTORY_PATTERNS:                                 # every file with a history name
+    for pattern in HISTORY_PATTERNS:                                 
         candidate_paths += glob.glob(os.path.join(folder, pattern))
     for history_path in sorted(candidate_paths):
         history = mr.MesaData(file_name=history_path, file_type="log")
         if not all(name in history.bulk_names for name in ("model_number", "star_age", "surface_h1")):
-            continue                                                 # without these columns it cannot be checked: skip it
+            continue                                                 
         rows_of_this_model = np.where(history.data("model_number") == model_number)[0]
         if rows_of_this_model.size == 0:
-            continue                                                 # the model of the profile is not in this history: another run
+            continue                                                
         if not np.isclose(history.data("star_age")[rows_of_this_model[-1]], star_age, rtol=1e-6):
-            continue                                                 # same model_number but another age: another run
+            continue                                                
         return float(history.data("surface_h1")[0]), os.path.basename(history_path)   # first row = initial X
-    return None, None                                                # no history of this run in the folder
-# ---------------------------------------------------------------                                            # no history of this run in the folder
+    return None, None                                               
+# ---------------------------------------------------------------                                            
 # ---------------------------------------------------------------------------------------------------------------------------
 
 # ---------------------------------------------------------------
@@ -193,50 +154,48 @@ def load_model(profile_path):
     -----
     Unno et al. (1989), 2nd ed.: A* = r N2 / g (18.21), Vg and U (18.18), c1 (18.19).
     """
-    profile = mr.MesaData(file_name=profile_path, file_type="log")   # "log" = profile/history format, both for .data and .profile
-    column_names = profile.bulk_names                                          # list with the names of all the columns in the profile
+    profile = mr.MesaData(file_name=profile_path, file_type="log")   
+    column_names = profile.bulk_names                                          
  
     def column_mesa_order(*names):
-        """First column of `names` that exists in the profile, in MESA ORDER. A 'logX' column is returned as 10**logX."""
-        for name in names:                      # try the names in order
+        for name in names:                      
             if name in column_names:
-                values = profile.data(name)             # the column as an array
-                if name.startswith("log"):      # the column is in log10 (e.g. logRho)
-                    return 10 ** values           # undo the logarithm
-                return values                     # linear column: return it as it is
+                values = profile.data(name)             
+                if name.startswith("log"):      
+                    return 10 ** values          
+                return values                    
         raise KeyError(f"the profile has none of {names}: add one to profile_columns.list")
  
     def column_centre_to_surface(*names):
         """Face variable in centre -> surface order (column_mesa_order + flip)."""
         return np.flip(column_mesa_order(*names))
  
-    # --- 1) Radius and mass (FACE variables), cgs. From the profile if possible; if not, with the nominal constants ---
+    # --- 1) Radius and mass (FACE variables), cgs. From the profile if possible ---
     if "radius_cm" in column_names and "mass_grams" in column_names:
-        rstar = column_centre_to_surface("radius_cm")               # already in cm, straight from the profile
-        Mr = column_centre_to_surface("mass_grams")                 # already in g
+        rstar = column_centre_to_surface("radius_cm")               
+        Mr = column_centre_to_surface("mass_grams")                 
         constants_source = "profile"
     else:
-        rstar = column_centre_to_surface("radius", "logR") * RSUN   # Rsun -> cm with the nominal constant
-        Mr = column_centre_to_surface("mass") * MSUN                # Msun -> g with the nominal constant
+        rstar = column_centre_to_surface("radius", "logR") * RSUN   
+        Mr = column_centre_to_surface("mass") * MSUN                
         constants_source = "nominal IAU 2015"
-    if not (rstar[0] > 0 and Mr[0] > 0):       # the innermost face must not be r = 0 (g, U, c1 divide by r and m)
+    if not (rstar[0] > 0 and Mr[0] > 0):       
         raise ValueError("the profile includes r = 0: drop that layer, as load_CESAM does")
-    if not np.all(np.diff(rstar) > 0):         # r must always increase (faces, centre -> surface)
+    if not np.all(np.diff(rstar) > 0):         
         raise ValueError("r is not strictly increasing: repeated faces or wrong order")
-    if np.any(np.diff(Mr) < 0):                # m may stay equal between two faces (below the printed precision), but never decrease
+    if np.any(np.diff(Mr) < 0):               
         raise ValueError("m decreases outwards: check the mass column")
  
     # --- 2) G actually used by MESA: grav = G m / r^2 (all FACE variables). If there is no 'grav', the nominal G ---
     if "grav" in column_names:
-        G_at_each_face = column_centre_to_surface("grav") * rstar**2 / Mr     # G = grav r^2 / m, one value per face
-        G = float(np.median(G_at_each_face))             # the median: one single G for the whole star
-        # If grav r^2 / m really is one single G, the largest and smallest values must be almost equal
+        G_at_each_face = column_centre_to_surface("grav") * rstar**2 / Mr     
+        G = float(np.median(G_at_each_face))            
         if (np.max(G_at_each_face) - np.min(G_at_each_face)) / G >= 1e-6:
             raise ValueError("grav r^2 / m is not constant: check the columns")
     else:
         G = G_NOMINAL
  
-    Rstar = profile.header("photosphere_r") * RSUN   # Rstar = photospheric radius (header, in Rsun); the mesh can end at x > 1
+    Rstar = profile.header("photosphere_r") * RSUN   # Rstar = photospheric radius (header, in Rsun)
     Mstar = Mr[-1]                                # total mass = mass at the outermost face, g
     x = rstar / Rstar                             # fractional radius x = r/R
     if abs(Rstar / rstar[-1] - 1) >= 1e-3:        # the outermost face must be at Rstar (0.1 % tolerance)
@@ -265,7 +224,7 @@ def load_model(profile_path):
     else:                                                       # no 'brunt_N2' column: N2 = structure term + composition term
         brunt2 = column_centre_to_surface("brunt_N2_structure_term") + column_centre_to_surface("brunt_N2_composition_term")
  
-    # --- 5) Scalars (only informative: they do not enter any calculation) ---
+    # --- 5) Scalars  ---
     X_H1 = column_centre_to_surface("x_mass_fraction_H", "h1")   # hydrogen mass fraction at every point, centre -> surface
     X_initial, history_file = initial_X_from_history(profile_path, profile.header("model_number"), profile.header("star_age"))
     if X_initial is None:                                         # no history of this run next to the profile
@@ -275,7 +234,7 @@ def load_model(profile_path):
     header = dict(
         Age              = profile.header("star_age"),         # age, yr
         XC               = profile.header("center_h1"),        # X at the CENTRE (MESA header)
-        X_surface        = X_H1[-1],                           # X at the SURFACE (last point), today
+        X_surface        = X_H1[-1],                           # X at the SURFACE (last point)
         X_initial        = X_initial,                          # INITIAL X: first model of the history, or X_surface if none
         X_initial_source = X_initial_source,                   # where X_initial came from (history file or surface)
         Z0               = profile.header("initial_z"),        # INITIAL Z (inlist parameter)
@@ -286,16 +245,12 @@ def load_model(profile_path):
         mesa_version     = profile.header("version_number"),   # MESA release
         const_source     = constants_source,                   # where r and m came from: "profile" or "nominal IAU 2015"
     )
-    # Age in yr | XC: X at the centre | Z0: initial Z | Lum_Lsun: photospheric L in Lsun | Teff in K
-    # num_zones: MESA cells | X0: X at the SURFACE, not the initial X (see pending list) | x_max: outermost face / Rstar (can be > 1)
-    # mesa_version: MESA release | const_source: where r, m came from ("profile" or "nominal IAU 2015")
- 
     # --- 6) Gravity and dimensionless Unno coefficients (Unno et al. 1989, 2nd ed.) ---
     g0   = G * Mr / rstar**2                  # local gravity, cm/s^2
-    phi0 = -G * Mr / rstar                    # NOT the true interior potential; only informative (the equations use dphi0/dr = g0, which is exact)
+    phi0 = -G * Mr / rstar                    
     c2   = Gamma10 * p0 / rho0                # sound speed squared, cm^2/s^2
     Vg   = g0 * rstar / c2                    # Unno Vg  (18.18)
-    As   = rstar * brunt2 / g0                # Unno A* = r N2 / g  (18.21). MESA gives N2, so here A* is derived (CESAM does the opposite)
+    As   = rstar * brunt2 / g0                # Unno A* = r N2 / g  (18.21)
     U    = 4 * np.pi * rho0 * rstar**3 / Mr   # Unno U   (18.18)
     c1   = (rstar / Rstar)**3 / (Mr / Mstar)  # Unno c1  (18.19): mean density of the star / mean density inside r
     sigmadyn = np.sqrt(G * Mstar / Rstar**3)  # dynamical frequency scale, rad/s
@@ -305,7 +260,7 @@ def load_model(profile_path):
         if not np.allclose(c2, cellcentertoface(column_mesa_order("csound")) ** 2, rtol=1e-3):
             raise ValueError("c2 = Gamma1 P / rho does not match MESA csound^2")
  
-    # --- 7) Sanity checks: if one fails, the model (or the constants) is not physical ---
+    # --- 7) Sanity checks---
     if not np.all(rho0 > 0):
         raise ValueError("density not positive")
     if not np.all(p0 > 0):
@@ -316,13 +271,13 @@ def load_model(profile_path):
         raise ValueError("temperature not positive")
     if not np.all(np.isfinite([rstar, Mr, rho0, p0, T0, Gamma10, brunt2, g0, c2, Vg, As, U, c1])):
         raise ValueError("NaN or inf in the profiles")
-    if not np.all(Vg[-50:-1] > VG_SURFACE_MIN):     # ~50 points below the photosphere, excluding the very last one
+    if not np.all(Vg[-50:-1] > VG_SURFACE_MIN):     
         raise ValueError(f"Vg near the photosphere must be > {VG_SURFACE_MIN} (config.VG_SURFACE_MIN)")
-    if abs(U[0] - 3.0) >= 0.05:                     # near the centre Mr = (4/3) pi rho r^3, so U -> 3
+    if abs(U[0] - 3.0) >= 0.05:                     # so U -> 3
         raise ValueError(f"U(centre) = {U[0]:.4f}, expected 3 (Unno 18.22)")
-    if U[-1] >= 1e-3:                               # at the surface rho -> 0, so U -> 0 (CESAM uses 1e-4)
+    if U[-1] >= 1e-3:                               # at the surface rho -> 0, so U -> 0
         raise ValueError(f"U(surface) = {U[-1]:.2e}, expected -> 0")
-    if profile.in_header("star_mass"):                 # total mass: last face vs MESA header (only if the header has it)
+    if profile.in_header("star_mass"):                 # total mass: last face vs MESA header 
         mass_ratio = Mstar / (profile.header("star_mass") * MSUN)
         if abs(mass_ratio - 1) >= 1e-4:
             raise ValueError(f"Mstar / star_mass = {mass_ratio:.6f}, expected 1: check the mass column")
