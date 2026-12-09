@@ -11,26 +11,6 @@ Purpose:
     OPTIONAL module: run_model imports it inside try / except; without Dedalus a warning is printed and
     the cross-check of STEP 3 is skipped (no result of the pipeline depends on it).
 
-How it works (the ideas behind the code):
-    - Chebyshev polynomials (not powers x^k, not Fourier, not equispaced points): the star is not
-      periodic (Fourier fails at the edges), powers x^k amplify rounding errors (x^20 ~ x^21), and
-      equispaced points make the polynomial oscillate near the edges (Runge); Chebyshev points cluster
-      near the edges (the surface!) and T_n(cos t) = cos(n t) is Fourier in disguise (fast, and the
-      error falls exponentially for smooth functions).
-    - DOMAINS: one Chebyshev sum for the whole star has too few points where the star changes fast
-      (the A* spike at the edge of a convective core, an ionization zone, a density jump) and
-      converges to "another star". The star is cut into pieces, each with its own sum, sewn together
-      (y1, z2, z3, y4 continuous at each cut). auto_splits chooses the cuts by itself (bisection: a
-      domain is cut in halves until a Chebyshev sum represents the four coefficients c1, Vg, U, A*).
-    - REGULARIZED variables z2 = x^2 y2, z3 = x^2 y3: y2, y3 ~ 1/x^2 at the centre, which no sum of
-      polynomials can represent; z2, z3 are smooth (without them the convergence stalls at 1-2 %).
-    - TAU method (the "lift"): a polynomial with N+1 coefficients cannot satisfy the equation at N+1
-      points AND the boundary conditions; each equation gets one extra unknown tau times the LAST
-      Chebyshev polynomial (the finest, least important detail). With enough resolution tau ~ 0.
-    - SHIFT-INVERT (solve_sparse with a target): only the eigenvalues close to a target are computed.
-    - DRIFT certificate: a true mode does not move when the resolution grows; a spurious eigenvalue
-      (an artefact of the finite matrix) does.
-
 Main functions:
     auto_splits             automatic domain cuts for any star (recursive bisection; + the surface cut)
     build_evp               the eigenvalue problem (domains, model coefficients, equations, BCs)
@@ -46,19 +26,6 @@ Main functions:
     Helpers: chebyshev_represents, split_until_resolved, model_coefficient_on, grid_field, make_lift,
              add_model_domains, add_unknowns, add_continuity, sizes_per_domain.
 
-Conventions:
-    Identical to build_bvp: x = r/R*, omega2 in units of G M / R^3, eigenfunctions normalized with
-    y1 = 1 at the outermost grid point. NOTE: Dedalus' Gauss points never touch the domain edges,
-    so that point is not exactly the surface: on a surface domain [0.99, 1] with 160 points it is
-    ~2e-7 below it (distance ~ (b - a) pi^2 / (16 N^2)), and y1 changes there by ~1e-6 (relative):
-    negligible for frequencies; keep it in mind only if AMPLITUDES are compared with solve_bvp.
-    Names in the equation texts: <variable>_d<domain number>, e.g. y1_d0, Vgx2_d3, tau2_d1.
-    Only l = 0 (radial modes): the l > 0 branch was never validated and was removed on 07-10-2026
-    (it is in backup/dedalus_functions_before_review.py).
-
-Amplitude:
-    newton_step_dedalus builds its sources from the 2nd-order terms of equations_functions, which
-    carry Am * Y00
 Input:
     The model dict m of a loader (x, c1, Vg, U, As); for newton_step_dedalus also the solver_grid_variables
     v and the dimensionless terms of the Dedalus mode.
@@ -78,18 +45,16 @@ Used by:
     (solve_mode_dedalus, newton_step_dedalus), test_dedalus.py; diag_dedalus.py and diag2_dedalus.py
     (old diagnostics of 16-09-2026: candidates for backup/).
 
-Last check: 08-11-2026
+Last check: 08-12-2026
 """
-import numpy as np                                       # arrays and maths
-from numpy.polynomial import Chebyshev                   # sums of Chebyshev polynomials (the test of auto_splits)
-from types import SimpleNamespace                        # a "box with labels" read with a dot (see as_bvp_solution)
-from scipy.interpolate import PchipInterpolator, CubicSpline   # model coefficients and sources; eigenfunction splines
-import dedalus.public as d3                              # the spectral solver
-from config import X_MIN_NODE                            # nodes below this x are not counted (the same as solve_bvp)
-from delta_eigenfunctions import sum_nonlinear           # the SAME list of NL terms as newton_step_all
+import numpy as np                                       
+from numpy.polynomial import Chebyshev                   
+from types import SimpleNamespace                        
+from scipy.interpolate import PchipInterpolator, CubicSpline   
+import dedalus.public as d3                              
+from config import X_MIN_NODE                            
+from delta_eigenfunctions import sum_nonlinear           
 
-
-# The four coefficients of the Unno equations (18.14-18.17)
 UNNO_COEFFICIENTS = ("c1", "Vg", "U", "As")
 
 
@@ -106,8 +71,8 @@ def chebyshev_represents(m, coefficient, domain_start, domain_end, n_points, tol
     """
     x_model = m["x"]
     values = m[coefficient]
-    inside = (x_model >= domain_start) & (x_model <= domain_end)                  # the model nodes of this domain
-    smooth_coefficient = PchipInterpolator(x_model, values)                        # the coefficient as a function of x
+    inside = (x_model >= domain_start) & (x_model <= domain_end)                 
+    smooth_coefficient = PchipInterpolator(x_model, values)                       
     chebyshev_series = Chebyshev.interpolate(smooth_coefficient, n_points - 1, domain=[domain_start, domain_end])
     worst_error = np.max(np.abs(chebyshev_series(x_model[inside]) - values[inside]))
     return worst_error <= tolerance * np.max(np.abs(values[inside]))
